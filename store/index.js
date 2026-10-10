@@ -258,38 +258,73 @@ const store = {
   skills,
   teams,
 
-  // 【兼容旧代码】全局订阅（不推荐页面使用）
+  /**
+   * 【内部统一实现】订阅一个或多个模块
+   * @param {string|string[]} moduleNames 模块名 teams/competition/user/skills
+   * @param {Function} cb 回调（接收 store 作为参数）
+   * @returns {Function} 取消订阅函数 —— 页面必须在 onUnload 中调用，
+   *                     否则回调闭包会一直持有已销毁的页面实例，造成内存泄漏与重复刷新
+   */
+  subscribeModules(moduleNames, cb) {
+    if (typeof cb !== 'function') throw new TypeError('[store] cb 必须是函数')
+    // 刻意不用扩展运算符 / 数组解构：swc 会降级成 helper，
+    // 而 @swc/runtime 的 helper 在部分开发者工具版本下不会生成，页面一加载就崩
+    const raw = Array.isArray(moduleNames) ? moduleNames : [moduleNames]
+    const targets = raw.filter(function (name) {
+      if (!moduleListeners[name]) {
+        console.error('[store] 订阅失败，模块不存在:', name)
+        return false
+      }
+      return true
+    })
+    targets.forEach(function (name) {
+      // 去重：同一回调不重复入队，避免重复进页面后刷新被放大 N 倍
+      if (moduleListeners[name].indexOf(cb) === -1) moduleListeners[name].push(cb)
+    })
+    return function () {
+      targets.forEach(function (name) {
+        const arr = moduleListeners[name]
+        const idx = arr.indexOf(cb)
+        if (idx > -1) arr.splice(idx, 1)
+      })
+    }
+  },
+
+  // 【兼容旧代码】全局订阅：等价于订阅全部模块
+  // ⚠️ 旧版没有 return，页面拿不到退订函数导致 onUnload 无法解绑，现已修复
   subscribe(cb) {
-    Object.values(moduleListeners).forEach(list => list.push(cb))
+    return store.subscribeModules(Object.keys(moduleListeners), cb)
   },
   // 【兼容旧代码】全局通知
   notify() {
     Object.values(moduleListeners).flat().forEach(fn => fn(store))
   },
 
-  // ========== 新增：模块级订阅/通知（页面统一用这个） ==========
   /**
-   * 订阅指定模块变更
+   * 订阅指定模块变更（单模块快捷方式）
    * @param {string} moduleName 模块名 teams/competition/user/skills
    * @param {Function} cb 回调
    * @returns {Function} 取消订阅函数
    */
   subscribeModule(moduleName, cb) {
-    if (!moduleListeners[moduleName]) throw new Error('模块不存在')
-    moduleListeners[moduleName].push(cb)
-    // 返回取消订阅方法
-    return () => {
-      const arr = moduleListeners[moduleName]
-      const idx = arr.indexOf(cb)
-      if (idx > -1) arr.splice(idx, 1)
-    }
+    return store.subscribeModules(moduleName, cb)
   },
   /**
    * 仅通知指定模块的监听者
    * @param {string} moduleName
    */
   notifyModule(moduleName) {
-    moduleListeners[moduleName].forEach(fn => fn(store))
+    const list = moduleListeners[moduleName]
+    if (!list || !list.length) return
+    // 先拷快照再遍历：回调里可能会退订或新订阅，直接遍历原数组会造成下标错乱、漏触发
+    list.slice().forEach(function (fn) {
+      try {
+        fn(store)
+      } catch (err) {
+        // 单个订阅者抛错不能阻断其他订阅者，否则一处异常会让整页都不刷新
+        console.error('[store] notifyModule(' + moduleName + ') 回调异常:', err)
+      }
+    })
   }
 }
 

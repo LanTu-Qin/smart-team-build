@@ -41,7 +41,9 @@ Page({
   onLoad: async function (options) {
     this.setData({ isMatch: options.isMatch === 'true' })
     await this.initPageData(options)
-    this.unsubscribe = store.subscribe(() => {
+    // 本页列表只依赖 teams / competition / skills 三个模块的缓存，按实际依赖精确订阅：
+    // 旧的 store.subscribe 会把回调塞进全部模块，user 变更也会触发一次无用重算
+    this.unsubscribe = store.subscribeModules(['teams', 'competition', 'skills'], () => {
       this.refreshTeamList()
     })
     if (options.isMatch === 'true') {

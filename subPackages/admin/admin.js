@@ -28,8 +28,16 @@ Page({
   initAdmin() {
     // 首页已经拉取云端竞赛，直接读取全局缓存
     this.loadList()
-    // 全局监听store数据变化，自动刷新列表
-    store.subscribe(() => this.loadList())
+    // 本页列表只依赖赛事缓存，因此只订阅 competition 模块：
+    // 旧的 store.subscribe 会把同一个回调塞进全部 4 个模块，user/skills 变更也会触发无谓刷新
+    this.unsubscribe = store.subscribeModule('competition', () => this.loadList())
+  },
+  // 页面卸载时退订：否则回调闭包一直持有页面实例，造成内存泄漏与重复刷新
+  onUnload() {
+    if (typeof this.unsubscribe === 'function') {
+      this.unsubscribe()
+      this.unsubscribe = null
+    }
   },
   // 仅读取store缓存，不请求云端
   loadList() {

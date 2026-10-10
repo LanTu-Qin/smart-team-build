@@ -78,8 +78,9 @@ Page({
     // 初始化页面数据（异步获取 banner）
     await this.initData()
 
-    // 2. 全局监听数据变化，自动刷新页面
-    store.subscribe(() => {
+    // 2. 监听数据变化，自动刷新页面（首页聚合多个模块，保持全局订阅）
+    //    ⚠️ 必须接收返回的退订函数，并在 onUnload 中解绑
+    this.unsubscribe = store.subscribe(() => {
       this.initData()
     })
 
@@ -91,6 +92,14 @@ Page({
   onShow() {
     this.setData({ isAdmin: store.user.state.isAdmin })
     this.checkRequests()
+  },
+
+  // 页面卸载时退订：避免回调闭包持续持有页面实例造成内存泄漏
+  onUnload() {
+    if (typeof this.unsubscribe === 'function') {
+      this.unsubscribe()
+      this.unsubscribe = null
+    }
   },
 
   // 查询用户待处理请求数量，决定是否显示红点
