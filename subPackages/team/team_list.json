@@ -1,5 +1,7 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "van-icon": "@vant/weapp/icon/index"
+  },
   "navigationBarTitleText": "赛事队伍招募大厅",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark"

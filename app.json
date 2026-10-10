@@ -48,12 +48,5 @@
   "style": "v2",
   "componentFramework": "glass-easel",
   "sitemapLocation": "sitemap.json",
-  "lazyCodeLoading": "requiredComponents",
-  "usingComponents": {
-    "van-icon": "/miniprogram_npm/@vant/weapp/icon/index",
-    "van-popup": "/miniprogram_npm/@vant/weapp/popup/index",
-    "van-field": "/miniprogram_npm/@vant/weapp/field/index",
-    "van-button": "/miniprogram_npm/@vant/weapp/button/index",
-    "van-picker": "/miniprogram_npm/@vant/weapp/picker/index"
-  }
+  "lazyCodeLoading": "requiredComponents"
 }
