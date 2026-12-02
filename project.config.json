@@ -7,8 +7,32 @@
   "setting": {
     "enhance": true,
     "es6": false,
-    "minified": false,
+    "minified": true,
     "postcss": true
+  },
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "docs"
+      },
+      {
+        "type": "file",
+        "value": "README.md"
+      },
+      {
+        "type": "file",
+        "value": "README.en.md"
+      },
+      {
+        "type": "file",
+        "value": "LICENSE"
+      },
+      {
+        "type": "file",
+        "value": "package-lock.json"
+      }
+    ]
   },
   "cloudfunctionTemplateRoot": "cloudfunctionTemplate/"
 }
